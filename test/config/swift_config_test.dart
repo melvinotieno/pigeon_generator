@@ -106,6 +106,40 @@ void main() {
         expect(options?.errorClassName, 'CustomError');
         expect(options?.copyrightHeader, ['Copyright 2024']);
       });
+
+      test('should return FFI and Pigeon 30 options when provided', () {
+        final map = {
+          'out': 'darwin/Classes',
+          'options': {
+            'include_error_class': true,
+            'use_ffi': true,
+            'ffi_module_name': 'file_flow',
+            'app_directory': 'example',
+            'config_directory': 'example',
+            'apple_sdk_path': '/path/to/iPhoneOS.sdk',
+            'apple_sdk_triple': 'arm64-apple-ios',
+            'copyright_header': <dynamic>['Copyright 2026'],
+          },
+        };
+
+        final config = SwiftConfig.fromMap(map);
+        final options = config.getOptions('custom');
+
+        expect(config.useFfi, isTrue);
+        expect(config.includeErrorClass, isTrue);
+        expect(config.appDirectory, equals('example'));
+        expect(config.configDirectory, equals('example'));
+
+        expect(options?.errorClassName, equals('CustomError'));
+        expect(options?.includeErrorClass, isTrue);
+        expect(options?.useFfi, isTrue);
+        expect(options?.ffiModuleName, equals('file_flow'));
+        expect(options?.appDirectory, equals('example'));
+        expect(options?.configDirectory, equals('example'));
+        expect(options?.appleSdkPath, equals('/path/to/iPhoneOS.sdk'));
+        expect(options?.appleSdkTriple, equals('arm64-apple-ios'));
+        expect(options?.copyrightHeader, equals(['Copyright 2026']));
+      });
     });
   });
 }

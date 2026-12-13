@@ -7,14 +7,26 @@ import 'output_config.dart';
 
 /// Configuration for Swift code generation.
 class SwiftConfig {
-  SwiftConfig._internal({this.out, Map<String, dynamic>? options})
-    : _options = options;
+  SwiftConfig._internal({this.out, this._options});
 
   /// Configuration for the ".swift" file(s) that will be generated.
   final Iterable<OutputConfig>? out;
 
   /// Options that control how Swift code will be generated.
   final Map<String, dynamic>? _options;
+
+  /// Whether to use FFI when possible.
+  bool get useFfi => _options?['use_ffi'] as bool? ?? false;
+
+  /// Whether to include the error class in generated Swift code.
+  bool get includeErrorClass =>
+      _options?['include_error_class'] as bool? ?? true;
+
+  /// The directory that the app exists in for FFI generation.
+  String? get appDirectory => _options?['app_directory'] as String?;
+
+  /// The directory where generated FFIgen configuration files will be written.
+  String? get configDirectory => _options?['config_directory'] as String?;
 
   /// Creates a [SwiftConfig] instance from a map.
   ///
@@ -108,9 +120,16 @@ class SwiftConfig {
     if (_options == null) return null;
 
     return SwiftOptions(
-      copyrightHeader: _options['copyright_header'] as Iterable<String>?,
+      copyrightHeader: (_options['copyright_header'] as Iterable<dynamic>?)
+          ?.cast<String>(),
       errorClassName: '${input.pascalCase}Error',
       includeErrorClass: _options['include_error_class'] as bool? ?? true,
+      useFfi: _options['use_ffi'] as bool? ?? false,
+      ffiModuleName: _options['ffi_module_name'] as String?,
+      appDirectory: _options['app_directory'] as String?,
+      configDirectory: _options['config_directory'] as String?,
+      appleSdkPath: _options['apple_sdk_path'] as String?,
+      appleSdkTriple: _options['apple_sdk_triple'] as String?,
     );
   }
 }
