@@ -13,7 +13,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
-        sdk: [3.11]
+        sdk: [3.12]
 
     steps:
       - name: Checkout code
