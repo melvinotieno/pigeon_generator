@@ -37,6 +37,8 @@ void main() {
         expect(config.skipOutputs, isNull);
         expect(config.outFolder, isNull);
         expect(config.outTemplate, equals('name.g.extension'));
+        expect(config.appDirectory, isNull);
+        expect(config.configDirectory, isNull);
       });
 
       test('should create config from map configuration', () {
@@ -48,6 +50,8 @@ void main() {
           'ignore_lints': false,
           'out_folder': 'generated',
           'out_template': 'name.generated.extension',
+          'app_directory': 'example',
+          'config_directory': 'example',
         };
 
         final config = PigeonConfig.fromMap(map);
@@ -59,6 +63,8 @@ void main() {
         expect(config.ignoreLints, isFalse);
         expect(config.outFolder, equals('generated'));
         expect(config.outTemplate, equals('name.generated.extension'));
+        expect(config.appDirectory, equals('example'));
+        expect(config.configDirectory, equals('example'));
       });
     });
 
@@ -84,6 +90,46 @@ void main() {
         expect(options.dartOut, equals('lib/api_file.g.dart'));
         expect(options.swiftOut, equals(['ios/Runner/ApiFile.g.swift']));
         expect(options.copyrightHeader, equals('pigeons/copyright.txt'));
+      });
+
+      test('should pass native interop options into PigeonOptions', () async {
+        final content = '''
+          import 'package:pigeon/pigeon.dart';
+
+          @HostApi()
+          abstract class InteropApi {
+            String ping();
+          }
+        ''';
+
+        await Directory('pigeons').create(recursive: true);
+        await File('pigeons/interop_api.dart').writeAsString(content);
+
+        final config = PigeonConfig.fromMap({
+          'app_directory': 'example',
+          'config_directory': 'example',
+          'kotlin': {
+            'out': 'android/src/main/kotlin/com/example',
+            'options': {
+              'package': 'com.example',
+              'use_jni': true,
+              'jni_class_paths': ['build/classes'],
+            },
+          },
+          'swift': {
+            'out': 'ios/Classes',
+            'options': {'use_ffi': true, 'ffi_module_name': 'example_plugin'},
+          },
+        });
+
+        final options = config.getPigeonOptions('pigeons/interop_api.dart');
+
+        expect(options.appDirectory, equals('example'));
+        expect(options.configDirectory, equals('example'));
+        expect(options.kotlinOptions?.useJni, isTrue);
+        expect(options.kotlinOptions?.jniClassPaths, equals(['build/classes']));
+        expect(options.swiftOptions?.useFfi, isTrue);
+        expect(options.swiftOptions?.ffiModuleName, equals('example_plugin'));
       });
     });
   });
