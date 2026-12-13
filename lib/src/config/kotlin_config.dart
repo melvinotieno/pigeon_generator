@@ -7,14 +7,26 @@ import 'output_config.dart';
 
 /// Configuration for Kotlin code generation.
 class KotlinConfig {
-  KotlinConfig._internal({this.out, Map<String, dynamic>? options})
-    : _options = options;
+  KotlinConfig._internal({this.out, this._options});
 
   /// Configuration for the ".kt" file that will be generated.
   final OutputConfig? out;
 
   /// Options that control how Kotlin will be generated.
   final Map<String, dynamic>? _options;
+
+  /// Whether to use JNI when possible.
+  bool get useJni => _options?['use_jni'] as bool? ?? false;
+
+  /// The directory that the app exists in for JNI generation.
+  String? get appDirectory => _options?['app_directory'] as String?;
+
+  /// The directory where generated JNIgen configuration files will be written.
+  String? get configDirectory => _options?['config_directory'] as String?;
+
+  /// Raw classpath entries configured for JNIgen summarization.
+  Iterable<dynamic>? get jniClassPaths =>
+      _options?['jni_class_paths'] as Iterable<dynamic>?;
 
   /// Creates a [KotlinConfig] instance from a map.
   ///
@@ -108,10 +120,17 @@ class KotlinConfig {
     return KotlinOptions(
       package: _options['package'] as String?,
       errorClassName: '${input.pascalCase}Error',
-      copyrightHeader: _options['copyright_header'] as Iterable<String>?,
+      copyrightHeader: (_options['copyright_header'] as Iterable<dynamic>?)
+          ?.cast<String>(),
       includeErrorClass: _options['include_error_class'] as bool? ?? true,
       useGeneratedAnnotation:
           _options['use_generated_annotation'] as bool? ?? false,
+      useJni: _options['use_jni'] as bool? ?? false,
+      appDirectory: _options['app_directory'] as String?,
+      configDirectory: _options['config_directory'] as String?,
+      jniClassPaths: (_options['jni_class_paths'] as Iterable<dynamic>?)
+          ?.cast<String>()
+          .toList(),
     );
   }
 }

@@ -117,6 +117,44 @@ void main() {
         expect(options?.useGeneratedAnnotation, isTrue);
         expect(options?.copyrightHeader, contains('Copyright 2024'));
       });
+
+      test('should return JNI and Pigeon 30 options when provided', () {
+        final map = {
+          'out': 'android/src/main/kotlin/com/example/myapp',
+          'options': {
+            'package': 'com.example.myapp',
+            'use_jni': true,
+            'app_directory': 'example',
+            'config_directory': 'example',
+            'jni_class_paths': <dynamic>[
+              'example/build/classes',
+              'libs/extra.jar',
+            ],
+            'copyright_header': <dynamic>['Copyright 2026'],
+          },
+        };
+
+        final config = KotlinConfig.fromMap(map);
+        final options = config.getOptions('custom');
+
+        expect(config.useJni, isTrue);
+        expect(config.appDirectory, equals('example'));
+        expect(config.configDirectory, equals('example'));
+        expect(
+          config.jniClassPaths,
+          equals(['example/build/classes', 'libs/extra.jar']),
+        );
+
+        expect(options?.errorClassName, equals('CustomError'));
+        expect(options?.useJni, isTrue);
+        expect(options?.appDirectory, equals('example'));
+        expect(options?.configDirectory, equals('example'));
+        expect(
+          options?.jniClassPaths,
+          equals(['example/build/classes', 'libs/extra.jar']),
+        );
+        expect(options?.copyrightHeader, equals(['Copyright 2026']));
+      });
     });
   });
 }
