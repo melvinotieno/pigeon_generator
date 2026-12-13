@@ -5,11 +5,7 @@ import 'output_config.dart';
 
 /// Configuration for Objective-C code generation.
 final class ObjcConfig {
-  ObjcConfig._internal({
-    this.headerOut,
-    this.sourceOut,
-    Map<String, dynamic>? options,
-  }) : _options = options;
+  ObjcConfig._internal({this.headerOut, this.sourceOut, this._options});
 
   /// Configuration for the ".h" Objective-C file that will be generated.
   final OutputConfig? headerOut;
@@ -101,7 +97,8 @@ final class ObjcConfig {
         (path) => p.posix.join(path, '$input.h'),
       ),
       prefix: _options['prefix'] as String?,
-      copyrightHeader: _options['copyright_header'] as Iterable<String>?,
+      copyrightHeader: (_options['copyright_header'] as Iterable<dynamic>?)
+          ?.cast<String>(),
     );
   }
 }

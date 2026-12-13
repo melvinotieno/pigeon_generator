@@ -5,11 +5,7 @@ import 'output_config.dart';
 
 /// Configuration for Dart code generation.
 class DartConfig {
-  DartConfig._internal({
-    this.out,
-    this.packageName,
-    Map<String, dynamic>? options,
-  }) : _options = options;
+  DartConfig._internal({this.out, this.packageName, this._options});
 
   /// Configuration for the Dart file that will be generated.
   final OutputConfig? out;
@@ -101,7 +97,8 @@ class DartConfig {
     final testOut = _options['test_out'] as String?;
 
     return DartOptions(
-      copyrightHeader: _options['copyright_header'] as Iterable<String>?,
+      copyrightHeader: (_options['copyright_header'] as Iterable<dynamic>?)
+          ?.cast<String>(),
       sourceOutPath: sourceOut?.let(
         (path) => p.posix.join(path, '$input.dart'),
       ),

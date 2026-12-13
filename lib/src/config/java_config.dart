@@ -5,8 +5,7 @@ import 'output_config.dart';
 
 /// Configuration for Java code generation.
 class JavaConfig {
-  JavaConfig._internal({this.out, Map<String, dynamic>? options})
-    : _options = options;
+  JavaConfig._internal({this.out, this._options});
 
   /// Configuration for the ".java" file that will be generated.
   final OutputConfig? out;
@@ -98,7 +97,8 @@ class JavaConfig {
 
     return JavaOptions(
       package: _options['package'] as String?,
-      copyrightHeader: _options['copyright_header'] as Iterable<String>?,
+      copyrightHeader: (_options['copyright_header'] as Iterable<dynamic>?)
+          ?.cast<String>(),
       useGeneratedAnnotation: _options['use_generated_annotation'] as bool?,
     );
   }

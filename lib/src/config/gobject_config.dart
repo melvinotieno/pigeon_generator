@@ -7,11 +7,7 @@ import 'output_config.dart';
 
 /// Configuration for the GObject code generation.
 class GObjectConfig {
-  GObjectConfig._internal({
-    this.headerOut,
-    this.sourceOut,
-    Map<String, dynamic>? options,
-  }) : _options = options;
+  GObjectConfig._internal({this.headerOut, this.sourceOut, this._options});
 
   /// Configuration for the ".h" GObject file that will be generated.
   final OutputConfig? headerOut;
@@ -110,7 +106,8 @@ class GObjectConfig {
         (path) => p.posix.join(path, '$input.h'),
       ),
       module: _options['module'] as String?,
-      copyrightHeader: _options['copyright_header'] as Iterable<String>?,
+      copyrightHeader: (_options['copyright_header'] as Iterable<dynamic>?)
+          ?.cast<String>(),
       headerOutPath: headerOut?.let((path) => p.posix.join(path, '$input.h')),
     );
   }

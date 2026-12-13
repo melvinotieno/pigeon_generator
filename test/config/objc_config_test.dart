@@ -84,7 +84,7 @@ void main() {
           'options': {
             'header_include': 'header/include',
             'prefix': 'my_prefix',
-            'copyright_header': ['Copyright Header'],
+            'copyright_header': <dynamic>['Copyright Header'],
           },
         };
 
