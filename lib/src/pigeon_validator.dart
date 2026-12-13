@@ -30,6 +30,8 @@ class PigeonValidator {
     validateGobjectConfig(config.gobject);
     validateAstConfig(config.ast);
     validateCopyrightHeader(config.copyrightHeader);
+    validateOptionalFolder('app_directory', config.appDirectory);
+    validateOptionalFolder('config_directory', config.configDirectory);
   }
 
   /// Validate the inputs configuration.
@@ -71,12 +73,42 @@ class PigeonValidator {
     for (final output in config.out!) {
       validateOutput('swift.out', output);
     }
+
+    validateOptionalFolder('swift.options.app_directory', config.appDirectory);
+    validateOptionalFolder(
+      'swift.options.config_directory',
+      config.configDirectory,
+    );
+
+    if (config.useFfi && !config.includeErrorClass) {
+      throw ValidatorException(
+        'swift.options.include_error_class',
+        'Swift FFI requires include_error_class to be true.',
+      );
+    }
   }
 
   /// Validate the kotlin configuration.
   @visibleForTesting
   static void validateKotlinConfig(KotlinConfig config) {
     validateOutput('kotlin.out', config.out);
+    validateOptionalFolder('kotlin.options.app_directory', config.appDirectory);
+    validateOptionalFolder(
+      'kotlin.options.config_directory',
+      config.configDirectory,
+    );
+
+    final jniClassPaths = config.jniClassPaths;
+    if (jniClassPaths != null) {
+      for (final entry in jniClassPaths) {
+        if (entry is! String || entry.trim().isEmpty) {
+          throw ValidatorException(
+            'kotlin.options.jni_class_paths',
+            'All entries must be non-empty strings.',
+          );
+        }
+      }
+    }
   }
 
   /// Validate the cpp configuration.
@@ -112,6 +144,16 @@ class PigeonValidator {
 
     if (!file.existsSync()) {
       throw ValidatorException('copyright_header', 'File does not exist.');
+    }
+  }
+
+  /// Validate an optional folder field.
+  @visibleForTesting
+  static void validateOptionalFolder(String field, String? folder) {
+    if (folder == null) return;
+
+    if (!isValidFolder(folder)) {
+      throw ValidatorException(field, 'Invalid folder provided.');
     }
   }
 
