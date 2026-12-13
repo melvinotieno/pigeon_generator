@@ -29,6 +29,8 @@ class PigeonConfig {
     this.copyrightHeader,
     this.debugGenerators,
     this.basePath,
+    this.appDirectory,
+    this.configDirectory,
     this.ignoreLints,
     this.skipOutputs,
     this.outFolder,
@@ -71,6 +73,12 @@ class PigeonConfig {
   /// A base path to be prepended to all provided output paths.
   final String? basePath;
 
+  /// The directory that the app exists in, required for JNI and FFI APIs.
+  final String? appDirectory;
+
+  /// The directory where generated native interop configuration files will be written.
+  final String? configDirectory;
+
   /// Whether to ignore lint violations in generated Dart code.
   final bool? ignoreLints;
 
@@ -110,6 +118,8 @@ class PigeonConfig {
       copyrightHeader: copyrightHeader,
       debugGenerators: map['debug_generators'] as bool?,
       basePath: map['base_path'] as String?,
+      appDirectory: map['app_directory'] as String?,
+      configDirectory: map['config_directory'] as String?,
       ignoreLints: map['ignore_lints'] as bool?,
       skipOutputs: map['skip_outputs'], // YamlMap
       outFolder: outFolder,
@@ -150,10 +160,7 @@ class PigeonConfig {
       objcOptions: objc.getOptions(fileName),
       javaOut: getOutputPath(java.out),
       javaOptions: java.getOptions(fileName),
-      swiftOut: swift.out
-          ?.map(getOutputPath)
-          .whereType<String>()
-          .toList(),
+      swiftOut: swift.out?.map(getOutputPath).whereType<String>().toList(),
       swiftOptions: swift.getOptions(fileName),
       kotlinOut: getOutputPath(kotlin.out),
       kotlinOptions: kotlin.getOptions(fileName),
@@ -167,11 +174,15 @@ class PigeonConfig {
       astOut: getOutputPath(ast.out),
       debugGenerators: debugGenerators,
       basePath: basePath,
+      appDirectory: appDirectory,
+      configDirectory: configDirectory,
       ignoreLints: ignoreLints ?? true,
     );
 
     if (skipOutputs?.containsKey(fileName) == true) {
-      options = options.skipOutputs(skipOutputs[fileName]);
+      options = options.skipOutputs(
+        (skipOutputs[fileName] as Iterable<dynamic>).cast<String>().toList(),
+      );
     }
 
     return options.mergeInputOptions(input);
