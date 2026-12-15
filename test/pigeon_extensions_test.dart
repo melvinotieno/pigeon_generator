@@ -68,6 +68,27 @@ void main() {
       });
     });
 
+    group('nativeInteropDartPath', () {
+      test('should preserve the Dart file extension', () {
+        expect(
+          nativeInteropDartPath('lib/api.g.dart'),
+          equals('lib/api.native_interop.g.dart'),
+        );
+        expect(
+          nativeInteropDartPath('lib/api.gen.dart'),
+          equals('lib/api.native_interop.gen.dart'),
+        );
+        expect(
+          nativeInteropDartPath('lib/api.dart'),
+          equals('lib/api.native_interop.dart'),
+        );
+        expect(
+          nativeInteropDartPath('lib/api'),
+          equals('lib/api.native_interop.dart'),
+        );
+      });
+    });
+
     group('getOutputs', () {
       test('should return empty list when no outputs are set', () {
         final options = PigeonOptions();
@@ -108,6 +129,120 @@ void main() {
         ];
 
         expect(outputs, containsAll(expected));
+      });
+
+      test('should include Kotlin JNI outputs when useJni is true', () {
+        final options = PigeonOptions(
+          input: 'pigeons/flow.dart',
+          dartOut: 'lib/src/pigeons/flow.g.dart',
+          kotlinOut: 'android/src/main/kotlin/com/example/Flow.g.kt',
+          kotlinOptions: const KotlinOptions(
+            package: 'com.example',
+            useJni: true,
+          ),
+        );
+
+        final outputs = options.getOutputs(isMacOS: false);
+
+        final expected = [
+          'lib/src/pigeons/flow.g.dart',
+          'lib/src/pigeons/flow.native_interop.g.dart',
+          'tool/pigeon/flow_jnigen_config.dart',
+          'lib/src/pigeons/flow.g.jni.dart',
+          'android/src/main/kotlin/com/example/Flow.g.kt',
+        ];
+
+        expect(outputs, containsAll(expected));
+      });
+
+      test('should use the configured JNIgen directory', () {
+        final topLevel = PigeonOptions(
+          input: 'pigeons/flow.dart',
+          dartOut: 'lib/flow.g.dart',
+          kotlinOut: 'android/Flow.g.kt',
+          configDirectory: 'example',
+          kotlinOptions: const KotlinOptions(useJni: true),
+        );
+
+        expect(
+          topLevel.jnigenConfigOut,
+          equals('example/tool/pigeon/flow_jnigen_config.dart'),
+        );
+
+        final kotlinOverride = PigeonOptions(
+          input: 'pigeons/flow.dart',
+          dartOut: 'lib/flow.g.dart',
+          kotlinOut: 'android/Flow.g.kt',
+          configDirectory: 'top',
+          kotlinOptions: const KotlinOptions(
+            useJni: true,
+            configDirectory: 'kotlin_cfg',
+          ),
+        );
+
+        expect(
+          kotlinOverride.jnigenConfigOut,
+          equals('kotlin_cfg/tool/pigeon/flow_jnigen_config.dart'),
+        );
+      });
+
+      test('should only include Swift FFI bindings on macOS', () {
+        final options = PigeonOptions(
+          input: 'pigeons/flow.dart',
+          dartOut: 'lib/src/pigeons/flow.g.dart',
+          swiftOut: [
+            'darwin/Classes/Flow.g.swift',
+            'macos/Classes/Flow.g.swift',
+          ],
+          swiftOptions: const SwiftOptions(
+            useFfi: true,
+            ffiModuleName: 'file_flow',
+          ),
+        );
+
+        final expected = [
+          'lib/src/pigeons/flow.g.dart',
+          'lib/src/pigeons/flow.native_interop.g.dart',
+          'tool/pigeon/flow_ffigen_config.dart',
+          'darwin/Classes/Flow.g.swift',
+          'macos/Classes/Flow.g.swift',
+        ];
+
+        final macOSOutputs = [
+          'lib/src/pigeons/flow.g.ffi.dart',
+          'darwin/Classes_objc_gen/file_flow.h',
+          'darwin/Classes_objc_gen/Flow.g.m',
+        ];
+
+        final outputs = options.getOutputs(isMacOS: false);
+
+        expect(outputs, containsAll(expected));
+        for (final output in macOSOutputs) {
+          expect(outputs, isNot(contains(output)));
+        }
+
+        expect(
+          options.getOutputs(isMacOS: true),
+          containsAll([...expected, ...macOSOutputs]),
+        );
+      });
+
+      test('should default Swift FFI module header name to Runner.h', () {
+        final options = PigeonOptions(
+          input: 'pigeons/api.dart',
+          dartOut: 'lib/api.g.dart',
+          swiftOut: 'ios/Runner/Api.g.swift',
+          swiftOptions: const SwiftOptions(useFfi: true),
+        );
+
+        expect(
+          options.swiftObjcHeaderOut,
+          equals('ios/Runner_objc_gen/Runner.h'),
+        );
+        expect(
+          options.swiftObjcSourceOut,
+          equals('ios/Runner_objc_gen/Api.g.m'),
+        );
       });
     });
 
@@ -158,6 +293,43 @@ void main() {
         expect(result.gobjectSourceOut, isNull);
         expect(result.gobjectOptions, isNull);
         expect(result.astOut, isNull);
+      });
+
+      test('should remove native interop outputs for skipped platforms', () {
+        final options = PigeonOptions(
+          input: 'pigeons/flow.dart',
+          dartOut: 'lib/flow.g.dart',
+          kotlinOut: 'android/Flow.g.kt',
+          kotlinOptions: const KotlinOptions(useJni: true),
+          swiftOut: 'ios/Runner/Flow.g.swift',
+          swiftOptions: const SwiftOptions(useFfi: true),
+        );
+
+        final noKotlin = options.skipOutputs(['kotlin']);
+
+        expect(noKotlin.usesJni, isFalse);
+        expect(noKotlin.usesFfi, isTrue);
+        expect(noKotlin.jnigenConfigOut, isNull);
+        expect(noKotlin.jniDartOut, isNull);
+        expect(
+          noKotlin.nativeInteropOut,
+          equals('lib/flow.native_interop.g.dart'),
+        );
+
+        final noSwift = options.skipOutputs(['swift']);
+
+        expect(noSwift.usesFfi, isFalse);
+        expect(noSwift.usesJni, isTrue);
+        expect(noSwift.ffigenConfigOut, isNull);
+        expect(noSwift.ffiDartOut, isNull);
+        expect(noSwift.swiftObjcHeaderOut, isNull);
+
+        final noDart = options.skipOutputs(['dart']);
+
+        expect(noDart.usesJni, isFalse);
+        expect(noDart.usesFfi, isFalse);
+        expect(noDart.usesNativeInterop, isFalse);
+        expect(noDart.nativeInteropOut, isNull);
       });
     });
   });
