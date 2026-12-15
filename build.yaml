@@ -2,6 +2,23 @@ builders:
   pigeon_generator:
     import: "package:pigeon_generator/pigeon_generator.dart"
     builder_factories: ["pigeonBuilder"]
-    build_extensions: {".dart": [".g.dart", ".g.h", ".g.cpp", ".g.cc", ".g.kt", ".g.java", ".g.swift", ".g.m", ".g.ast"]}
+    build_extensions:
+      ".dart":
+        - ".g.dart"
+        - ".native_interop.g.dart"
+        - ".g.jni.dart"
+        - ".g.ffi.dart"
+        - "_jnigen_config.dart"
+        - "_ffigen_config.dart"
+        - ".g.h"
+        - ".h"
+        - ".g.cpp"
+        - ".g.cc"
+        - ".g.kt"
+        - ".g.java"
+        - ".g.swift"
+        - ".g.m"
+        - ".m"
+        - ".g.ast"
     auto_apply: dependents
     build_to: source
